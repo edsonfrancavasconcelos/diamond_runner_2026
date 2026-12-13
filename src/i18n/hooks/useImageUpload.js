@@ -2,17 +2,23 @@
 
 import * as ImagePicker from "expo-image-picker";
 import { Alert } from "react-native";
+import { imageUploadTexts } from "./texts";
 import { supabase } from "../../services/supabase";
 
-export const handlePickAndUploadAvatar = async (userId, onUploadSuccess) => {
+export const handlePickAndUploadAvatar = async (
+  userId,
+  onUploadSuccess,
+  language = "BR",
+) => {
+  const texts = imageUploadTexts[language] || imageUploadTexts.BR;
+
   try {
-    const { status } =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (status !== "granted") {
       Alert.alert(
-        "Permissão necessária",
-        "Precisamos de acesso às suas fotos."
+        texts.permissionTitle,
+        texts.permissionMessage,
       );
       return;
     }
@@ -32,7 +38,6 @@ export const handlePickAndUploadAvatar = async (userId, onUploadSuccess) => {
 
     const fileName = `${userId}/avatar_${Date.now()}.${extension}`;
 
-
     const formData = new FormData();
 
     formData.append("file", {
@@ -41,24 +46,17 @@ export const handlePickAndUploadAvatar = async (userId, onUploadSuccess) => {
       type: `image/${extension}`,
     });
 
-
     const { error: uploadError } = await supabase.storage
       .from("avatars")
       .upload(fileName, formData, {
         upsert: true,
       });
 
-
     if (uploadError) throw uploadError;
 
-
-    const { data } = supabase.storage
-      .from("avatars")
-      .getPublicUrl(fileName);
-
+    const { data } = supabase.storage.from("avatars").getPublicUrl(fileName);
 
     const publicUrl = data.publicUrl;
-
 
     const { error: dbError } = await supabase
       .from("profiles")
@@ -67,26 +65,15 @@ export const handlePickAndUploadAvatar = async (userId, onUploadSuccess) => {
       })
       .eq("id", userId);
 
-
     if (dbError) throw dbError;
-
 
     if (onUploadSuccess) {
       onUploadSuccess(publicUrl);
     }
 
-
-    Alert.alert(
-      "Sucesso",
-      "Sua foto de perfil foi atualizada!"
-    );
-
-
+    Alert.alert(texts.successTitle, texts.successMessage);
   } catch (error) {
     console.log("Erro upload avatar:", error);
-    Alert.alert(
-      "Erro",
-      "Não foi possível atualizar sua foto."
-    );
+    Alert.alert(texts.errorTitle, texts.errorMessage);
   }
 };

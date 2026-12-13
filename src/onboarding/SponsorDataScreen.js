@@ -8,7 +8,9 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Image,
   Platform,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -41,36 +43,39 @@ export default function SponsorDataScreen() {
   const [sponsorName, setSponsorName] = useState("");
   const [sponsorId, setSponsorId] = useState("");
   const [loading, setLoading] = useState(false);
-// Dentro da função handleContinue
-async function handleContinue() {
-  if (!sponsorId.trim()) return;
+  // Dentro da função handleContinue
+  async function handleContinue() {
+    if (!sponsorId.trim()) return;
 
-  setLoading(true);
-  try {
-    // Buscamos na tabela PROFILES (mesma tabela)
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, id_dr, full_name") // Pegamos o 'id' (UUID) também!
-      .eq("id_dr", sponsorId.trim().toUpperCase())
-      .maybeSingle();
+    setLoading(true);
+    try {
+      // Buscamos na tabela PROFILES (mesma tabela)
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, id_dr, full_name") // Pegamos o 'id' (UUID) também!
+        .eq("id_dr", sponsorId.trim().toUpperCase())
+        .maybeSingle();
 
-    if (error || !data) {
-      throw new Error("ID de Patrocinador não encontrado no sistema Diamond.");
+      if (error || !data) {
+        throw new Error(texts.sponsorNotFound);
+      }
+
+      navigation.navigate("RunnerRegister", {
+        sponsorUuid: data.id,
+        sponsorId: data.id_dr,
+        sponsorName: data.full_name,
+      });
+    } catch (error) {
+      Alert.alert(
+        texts.verificationTitle,
+        error.message === texts.sponsorNotFound
+          ? texts.sponsorNotFound
+          : texts.verificationFailed,
+      );
+    } finally {
+      setLoading(false);
     }
-
- 
-    navigation.navigate("RunnerRegister", {
-      sponsorUuid: data.id,    
-      sponsorId: data.id_dr,    
-      sponsorName: data.full_name,
-    });
-  } catch (error) {
-    Alert.alert("Verificação", error.message);
-  } finally {
-    setLoading(false);
   }
-}
-
 
   return (
     <KeyboardAvoidingView
@@ -79,29 +84,32 @@ async function handleContinue() {
     >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-      <View style={styles.content}>
-        <Text style={[styles.title, { color: theme.text }]}>
-          {texts.title?.toUpperCase() || "DADOS DO PATROCINADOR"}
-        </Text>
-        <Text
-          style={[
-            styles.subtitle,
-            { color: isDark ? PALETTE.softGray : "#999" },
-          ]}
-        >
-          {texts.subtitle}
-        </Text>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.content}>
+          <Image
+            source={require("../assets/images/logodiamond.png")}
+            style={{ width: 38, height: 38, alignSelf: "center", marginBottom: 12 }}
+            resizeMode="contain"
+          />
+          <Text style={[styles.title, { color: theme.text }]}>
+            {texts.sponsorDataTitle.toUpperCase()}
+          </Text>
+          <Text
+            style={[
+              styles.subtitle,
+              { color: isDark ? PALETTE.softGray : "#999" },
+            ]}
+          >
+            {texts.subtitle}
+          </Text>
 
-        <View style={styles.form}>
+          <View style={styles.form}>
           <Text style={[styles.label, { color: PALETTE.primary }]}>
-            {(
-              texts.labelFullName ||
-              (country === "BR"
-                ? "NOME COMPLETO"
-                : country === "ES"
-                  ? "NOMBRE COMPLETO"
-                  : "FULL NAME")
-            ).toUpperCase()}
+            {texts.labelFullName.toUpperCase()}
           </Text>
           <TextInput
             style={[
@@ -112,7 +120,7 @@ async function handleContinue() {
                 color: theme.text,
               },
             ]}
-            placeholder={texts.sponsorNamePlaceholder || "Nome do patrocinador"}
+            placeholder={texts.sponsorNamePlaceholder}
             placeholderTextColor={isDark ? "#444" : "#ccc"}
             value={sponsorName}
             onChangeText={setSponsorName}
@@ -120,14 +128,7 @@ async function handleContinue() {
           />
 
           <Text style={[styles.label, { color: PALETTE.primary }]}>
-            {(
-              texts.labelSponsorId ||
-              (country === "BR"
-                ? "CÓDIGO DE IDENTIFICAÇÃO (ID)"
-                : country === "ES"
-                  ? "CÓDIGO DE IDENTIFICACIÓN"
-                  : "IDENTIFICATION CODE")
-            ).toUpperCase()}
+            {texts.labelSponsorId.toUpperCase()}
           </Text>
           <TextInput
             style={[
@@ -139,19 +140,19 @@ async function handleContinue() {
               },
               { borderBottomWidth: 3 },
             ]}
-            placeholder={texts.sponsorIdPlaceholder || "DR0000"}
+            placeholder={texts.sponsorIdPlaceholder}
             placeholderTextColor={isDark ? "#444" : "#ccc"}
             value={sponsorId}
             onChangeText={setSponsorId}
             autoCapitalize="characters"
             selectionColor={PALETTE.primary}
           />
-        </View>
+          </View>
 
-        <View style={styles.buttonContainer}>
+          <View style={styles.buttonContainer}>
           <View style={styles.flexButton}>
             <Button
-              title={texts.back?.toUpperCase() || "VOLTAR"}
+              title={texts.back.toUpperCase()}
               variant="outline"
               onPress={() => navigation.goBack()}
               style={{
@@ -169,7 +170,7 @@ async function handleContinue() {
                 loading ? (
                   <ActivityIndicator color="#FFF" />
                 ) : (
-                  texts.continue?.toUpperCase() || "CONTINUAR"
+                  texts.continue.toUpperCase()
                 )
               }
               onPress={handleContinue}
@@ -184,15 +185,18 @@ async function handleContinue() {
               textStyle={{ color: "#FFF", fontWeight: "bold" }}
             />
           </View>
+          </View>
         </View>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: 35, justifyContent: "center" },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  content: { flexGrow: 1, paddingHorizontal: 35, justifyContent: "center" },
   title: {
     fontSize: 18,
     fontWeight: "900",

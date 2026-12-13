@@ -1,13 +1,13 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import React, { useContext } from "react";
+import { useContext } from "react";
 import {
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Image,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 import Button from "../components/Button";
@@ -27,7 +27,7 @@ const PALETTE = {
 export default function ChooseSponsorScreen() {
   const navigation = useNavigation();
   const { country } = useContext(CountryContext);
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { theme, isDark } = useTheme();
   const texts = chooseSponsorTexts[country] || chooseSponsorTexts.BR;
 
   return (
@@ -45,20 +45,11 @@ export default function ChooseSponsorScreen() {
           <Ionicons name="chevron-back" size={24} color={PALETTE.primary} />
         </TouchableOpacity>
 
-    
-        <TouchableOpacity
-          style={[
-            styles.navButton,
-            { backgroundColor: theme.card, borderColor: theme.border },
-          ]}
-          onPress={toggleTheme}
-        >
-          <Ionicons
-            name={isDark ? "sunny" : "moon"}
-            size={22}
-            color={isDark ? "#FFD700" : PALETTE.dark}
-          />
-        </TouchableOpacity>
+        <Image
+          source={require("../assets/images/logodiamond.png")}
+          style={{ width: 38, height: 38 }}
+          resizeMode="contain"
+        />
 
         <View
           style={[
@@ -74,10 +65,10 @@ export default function ChooseSponsorScreen() {
 
       <View style={styles.content}>
         <Text style={[styles.tagline, { color: PALETTE.primary }]}>
-          {texts.tagline?.toUpperCase() || "ETAPA DE ADMISSÃO"}
+          {texts.tagline.toUpperCase()}
         </Text>
         <Text style={[styles.title, { color: theme.text }]}>
-          {texts.title?.toUpperCase() || "ESCOLHA SUA OPÇÃO"}
+          {texts.title.toUpperCase()}
         </Text>
         <Text
           style={[
@@ -85,14 +76,13 @@ export default function ChooseSponsorScreen() {
             { color: isDark ? PALETTE.softGray : "#535355" },
           ]}
         >
-          {texts.subtitle ||
-            "Selecione sua forma de entrada no ecossistema Diamond."}
+          {texts.subtitle}
         </Text>
 
         <View style={styles.actionBox}>
           <View style={styles.buttonWrapper}>
             <Button
-              title={texts.hasSponsor?.toUpperCase() || "TENHO UM PATROCINADOR"}
+              title={texts.hasSponsor.toUpperCase()}
               onPress={() => navigation.navigate("HasSponsor", { country })}
               style={{
                 backgroundColor: PALETTE.primary,
@@ -109,8 +99,8 @@ export default function ChooseSponsorScreen() {
             />
           </View>
 
-             <TouchableOpacity
-            style={styles.outlineAction}      
+          <TouchableOpacity
+            style={styles.outlineAction}
             // 💎 CORREÇÃO: Mudamos de "SelectProfile" para "FindSponsor"
             onPress={() => navigation.navigate("FindSponsor", { country })}
           >
@@ -120,7 +110,7 @@ export default function ChooseSponsorScreen() {
                 { color: isDark ? PALETTE.light : "#6c6c6f" },
               ]}
             >
-              {texts.noSponsor?.toUpperCase() || "NÃO TENHO CONVITE"}
+              {texts.noSponsor.toUpperCase()}
             </Text>
             <Ionicons
               name="arrow-forward"
@@ -128,7 +118,6 @@ export default function ChooseSponsorScreen() {
               color={isDark ? PALETTE.light : "#8E8E93"}
             />
           </TouchableOpacity>
-
         </View>
       </View>
 
@@ -144,7 +133,7 @@ export default function ChooseSponsorScreen() {
             { color: isDark ? PALETTE.grayBlue : "#CCC" },
           ]}
         >
-          {texts.footer || "PROTOCOLOS DE AFILIAÇÃO ATIVOS 2026"}
+          {texts.footer}
         </Text>
       </View>
     </View>

@@ -1,14 +1,14 @@
-
-import React, { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Image,
-  SafeAreaView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Image,
+    ScrollView,
+    SafeAreaView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -31,7 +31,7 @@ const PALETTE = {
 
 export default function WelcomeScreen() {
   const navigation = useNavigation();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { theme, isDark } = useTheme();
   const countryContext = useContext(CountryContext);
   const [showModal, setShowModal] = useState(false);
 
@@ -72,37 +72,17 @@ export default function WelcomeScreen() {
     >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-      <View style={styles.topActions}>
-        <TouchableOpacity
-          style={[
-            styles.themeToggle,
-            {
-              backgroundColor: isDark
-                ? "rgba(255,255,255,0.08)"
-                : "rgba(0,0,0,0.05)",
-              borderColor: themeStyles.border,
-            },
-          ]}
-          onPress={toggleTheme}
-        >
-          <Ionicons
-            name={isDark ? "sunny" : "moon"}
-            size={20}
-            color={PALETTE.primary}
-          />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.logoContainer}>
-      <Image
-  source={
-    require("../assets/images/logodiamond.png")
-  }
-  
-  style={styles.logo}
-  resizeMode="contain"
-/>
+          <Image
+            source={require("../assets/images/logodiamond.png")}
+
+            style={styles.logo}
+            resizeMode="contain"
+          />
         </View>
 
         <View style={styles.welcomeHeader}>
@@ -127,7 +107,7 @@ export default function WelcomeScreen() {
           ]}
         >
           <Button
-            title={String(texts.loginButton || "ENTRAR").toUpperCase()}
+            title={String(texts.loginButton).toUpperCase()}
             onPress={() =>
               country ? navigation.navigate("LoginDiamond") : setShowModal(true)
             }
@@ -152,12 +132,10 @@ export default function WelcomeScreen() {
           />
 
           <Button
-            title={String(texts.registerButton || "CADASTRAR").toUpperCase()}
+            title={String(texts.registerButton).toUpperCase()}
             variant="outline"
             onPress={() =>
-              country
-                ? navigation.navigate("HasSponsor")
-                : setShowModal(true)
+              country ? navigation.navigate("HasSponsor") : setShowModal(true)
             }
             style={{
               borderColor: PALETTE.primary,
@@ -199,7 +177,7 @@ export default function WelcomeScreen() {
             </View>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
 
       <SelectCountryModal
         visible={showModal}
@@ -212,16 +190,12 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  topActions: { position: "absolute", top: 60, right: 25, zIndex: 99 },
-  themeToggle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  content: {
+    paddingHorizontal: 35,
+    paddingVertical: 24,
+    flexGrow: 1,
     justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
   },
-  content: { paddingHorizontal: 35, flex: 1, justifyContent: "center" },
   logoContainer: { alignItems: "center", marginBottom: 50 },
   logo: { width: 200, height: 200 },
   welcomeHeader: { alignItems: "center", marginBottom: 40 },

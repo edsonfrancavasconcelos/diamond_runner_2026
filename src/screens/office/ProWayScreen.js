@@ -1,181 +1,308 @@
-// Autor: Edson Vasconcelos | Diamond Runner 2026 | Refatorado para expo-video (CORRIGIDO)
-import { Ionicons } from '@expo/vector-icons';
-import React, { useState, useContext, useEffect } from 'react';
-import { 
-  ScrollView, 
-  StatusBar, 
-  StyleSheet, 
-  Text, 
-  TouchableOpacity, 
-  View, 
-  Dimensions,
-  Image,
-  Linking,
-  Alert
-} from 'react-native';
-import { VideoView, useVideoPlayer } from 'expo-video';
+// Autor: Edson Vasconcelos | Diamond Runner 2026 | WayPro — experiência de streaming
+import { Ionicons } from "@expo/vector-icons";
+import { VideoView, useVideoPlayer } from "expo-video";
+import { useEffect, useState } from "react";
+import {
+    Alert,
+    Image,
+    Linking,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
-import { CountryContext } from '../../i18n/context/CountryContext';
-import * as AllTexts from '../../i18n/hooks/texts';
+import { useTheme } from "../../i18n/context/ThemeContext";
+import { useTexts } from "../../i18n/hooks/useTexts";
 
-const videoPrincipal = require('../../assets/videos/DIAMONDRUNNER_UP.mp4');
-const { width } = Dimensions.get('window');
-const VIDEO_HEIGHT = width * (9 / 16); 
+const videoPrincipal = require("../../assets/videos/DIAMONDRUNNER_UP1.mp4");
 
 const PALETTE = {
-  primary: '#2c94bc',
-  darkBg: '#0c3c74',
-  softGray: '#a4bccc',
+  primary: "#2c94bc",
+  gold: "#FFD700",
+  darkBg: "#0c3c74",
+  softGray: "#a4bccc",
 };
 
+const VIDEO_TITLE = "Diamond Runner";
+const COVER = require("../../assets/images/capa_video_1.jpg");
+
 export default function ProWayScreen() {
-  const { country = 'BR' } = useContext(CountryContext) || {};
-  const t = AllTexts.prowayTexts?.[country] || AllTexts.prowayTexts?.BR || {};
+  const { theme, isDark } = useTheme();
+  const texts = useTexts("proway");
+  const styles = createStyles(theme);
 
-  const [currentVideoSource, setCurrentVideoSource] = useState(null);
+  const [playing, setPlaying] = useState(false);
 
-  // Inicializa o Player. O primeiro parâmetro deve ser o source inicial.
-  const player = useVideoPlayer(currentVideoSource, (p) => {
+  const player = useVideoPlayer(videoPrincipal, (p) => {
     p.loop = false;
-    p.autoplay = true;
   });
 
-  // MONITOR DE TROCA: Sempre que selecionar um vídeo novo, força o player a carregar
+  // Android: dispara o play após o VideoView estar visível e com controles
   useEffect(() => {
-    if (currentVideoSource) {
-      player.replace(currentVideoSource);
-      player.play();
-    }
-  }, [currentVideoSource]);
+    if (playing) player.play();
+  }, [playing, player]);
 
-  const handleSelectCourse = (course) => {
-    setCurrentVideoSource(course.url);
+  const handleWatch = () => {
+    setPlaying(true);
+    player.play();
   };
 
   const openCoursesLibrary = async () => {
-    const url = 'https://drive.google.com/drive/folders/17d3ALVE1TFOu8UYaPQfJ38V-UQCqy2hW?usp=sharing';
+    const url = "https://drive.google.com/drive/folders/17d3ALVE1TFOu8UYaPQfJ38V-UQCqy2hW?usp=sharing";
 
     try {
       await Linking.openURL(url);
     } catch (error) {
-      console.error('Erro ao abrir biblioteca:', error);
+      console.error("Erro ao abrir biblioteca:", error);
       Alert.alert(
-        t.libraryErrorTitle || 'Não foi possível abrir a biblioteca',
-        t.libraryErrorMessage || 'Tente novamente mais tarde.'
+        texts.libraryErrorTitle || "Não foi possível abrir a biblioteca",
+        texts.libraryErrorMessage || "Tente novamente mais tarde."
       );
     }
   };
 
-  const courses = [
-    { 
-      id: '1', 
-      title: t.course1 || 'Diamond Mindset 2026', 
-      url: videoPrincipal, 
-      thumbnail: 'https://images.unsplash.com',
-      category: 'MINDSET',
-    },
-    { 
-      id: '2', 
-      title: t.course2 || 'Sales Strategy 2.0', 
-      url: 'https://d23dyxeqlo5psv.cloudfront.net',
-      thumbnail: 'https://images.unsplash.com',
-      category: 'BUSINESS',
-    },
-  ];
+  const handleClose = () => {
+    player.pause();
+    player.currentTime = 0;
+    setPlaying(false);
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.darkBg }}>
-      <StatusBar barStyle="light-content" />
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-      <View style={styles.topContainer}>
-        {currentVideoSource ? (
-          <View style={styles.videoBox}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.column}>
+          <View style={styles.hero}>
+            <Image
+              source={require("../../assets/images/logodiamond.png")}
+              style={{ width: 38, height: 38 }}
+              resizeMode="contain"
+            />
+            <Text style={styles.headerTitle}>{texts.screenTitle}</Text>
+          </View>
+
+          <View style={styles.playerBox}>
             <VideoView
               player={player}
               style={styles.videoPlayer}
+              contentFit="contain"
+              surfaceType="textureView"
               allowsFullscreen
               allowsPictureInPicture
-              nativeControls={true}
+              nativeControls={playing}
             />
-            <TouchableOpacity 
-              style={styles.closeBtn} 
-              onPress={() => {
-                  player.pause();
-                  setCurrentVideoSource(null);
-              }}
-            >
-              <Ionicons name="close-circle" size={32} color="#FFF" />
-            </TouchableOpacity>
+            {!playing && (
+              <TouchableOpacity
+                style={styles.poster}
+                onPress={handleWatch}
+                activeOpacity={0.9}
+              >
+                <Image
+                  source={COVER}
+                  style={styles.coverImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.bigPlay}>
+                  <Ionicons name="play" size={36} color={PALETTE.darkBg} />
+                </View>
+              </TouchableOpacity>
+            )}
+            {playing && (
+              <TouchableOpacity style={styles.closeBtn} onPress={handleClose}>
+                <Ionicons name="close-circle" size={30} color="#FFF" />
+              </TouchableOpacity>
+            )}
           </View>
-        ) : (
-          <View style={styles.header}>
-             <View style={styles.iconCircle}>
-                <Ionicons name="school" size={40} color={PALETTE.primary} />
-             </View>
-             <Text style={styles.headerTitle}>{(t.academy || 'PROWAY ACADEMY').toUpperCase()}</Text>
-          </View>
-        )}
-      </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.sectionTitle}>{(t.trainings || 'TREINAMENTOS').toUpperCase()}</Text>
-        
-        {courses.map((course) => (
-          <TouchableOpacity 
-            key={course.id} 
-            style={styles.courseCard} 
-            onPress={() => handleSelectCourse(course)}
+          <Text style={styles.sectionTitle}>{texts.featured}</Text>
+
+          <TouchableOpacity
+            style={[styles.courseCard, playing && styles.courseCardActive]}
+            onPress={handleWatch}
+            activeOpacity={0.88}
           >
-            <Image source={{ uri: course.thumbnail }} style={styles.cardThumb} />
-            <View style={styles.courseInfo}>
-              <Text style={styles.catText}>{course.category}</Text>
-              <Text style={styles.courseTitle}>{course.title}</Text>
+            <View style={styles.cardThumb}>
+              <Image
+                source={COVER}
+                style={styles.coverImage}
+                resizeMode="cover"
+              />
+              <View style={styles.thumbPlay}>
+                <Ionicons name="play" size={18} color={PALETTE.darkBg} />
+              </View>
             </View>
-            <View style={styles.playBtn}>
-              <Ionicons name="play" size={16} color="#FFF" />
+            <View style={styles.courseInfo}>
+              <Text style={styles.catText}>{texts.featuredVideo}</Text>
+              <Text style={styles.courseTitle} numberOfLines={2}>
+                {VIDEO_TITLE}
+              </Text>
+              <View style={styles.playBtn}>
+                <Ionicons name="play" size={14} color="#FFF" />
+                <Text style={styles.playBtnText}>{texts.watch}</Text>
+              </View>
             </View>
           </TouchableOpacity>
-        ))}
-        <TouchableOpacity style={styles.courseCard} onPress={openCoursesLibrary}>
-          <View style={[styles.cardThumb, styles.libraryThumb]}>
-            <Ionicons name="library" size={32} color={PALETTE.primary} />
-          </View>
-          <View style={styles.courseInfo}>
-            <Text style={styles.catText}>{t.libraryCategory || 'CURSOS'}</Text>
-            <Text style={styles.courseTitle}>{t.libraryTitle || 'Biblioteca de Aulas'}</Text>
-            <Text style={styles.libraryDescription}>
-              {t.libraryDescription || 'Acesse todas as aulas, treinamentos e materiais da ProWay Academy'}
-            </Text>
-          </View>
-          <View style={styles.playBtn}>
-            <Ionicons name="arrow-forward" size={16} color="#FFF" />
-          </View>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.courseCard, styles.libraryCard]}
+            onPress={openCoursesLibrary}
+            activeOpacity={0.88}
+          >
+            <View style={styles.cardThumb}>
+              <Ionicons name="library" size={32} color={PALETTE.primary} />
+            </View>
+            <View style={styles.courseInfo}>
+              <Text style={styles.catText}>{texts.libraryCategory || "CURSOS"}</Text>
+              <Text style={styles.courseTitle}>{texts.libraryTitle || "Biblioteca de Aulas"}</Text>
+              <Text style={styles.libraryDescription}>
+                {texts.libraryDescription || "Acesse todas as aulas, treinamentos e materiais da ProWay Academy"}
+              </Text>
+              <View style={styles.playBtn}>
+                <Ionicons name="arrow-forward" size={16} color="#FFF" />
+              </View>
+            </View>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  topContainer: { width: width, height: VIDEO_HEIGHT + 60, backgroundColor: '#000', justifyContent: 'center' },
-  videoBox: { width: '100%', height: VIDEO_HEIGHT + 40 },
-  videoPlayer: { width: '100%', height: '100%' },
-  closeBtn: { position: 'absolute', top: 10, right: 20, zIndex: 99, backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 20 },
-  header: { alignItems: 'center', justifyContent: 'center' },
-  iconCircle: { padding: 15, borderRadius: 50, borderWidth: 1, borderColor: PALETTE.primary, marginBottom: 10 },
-  headerTitle: { color: '#FFF', fontSize: 12, fontWeight: '900', letterSpacing: 3 },
-  content: { padding: 20 },
-  sectionTitle: { color: '#FFF', fontSize: 11, fontWeight: '900', marginBottom: 20, letterSpacing: 1 },
-  courseCard: { 
-    flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 15, 
-    marginBottom: 15, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' 
+const createStyles = (theme) => StyleSheet.create({
+  content: { padding: 16, alignItems: "center", flexGrow: 1 },
+  column: { width: "100%", maxWidth: 900 },
+  hero: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    borderRadius: 16,
+    backgroundColor: PALETTE.darkBg,
+    borderWidth: 1,
+    borderColor: PALETTE.gold,
   },
-  cardThumb: { width: 70, height: 70, borderRadius: 10, backgroundColor: '#1a1a1a' },
-  courseInfo: { flex: 1, marginLeft: 15 },
-  catText: { color: PALETTE.primary, fontSize: 9, fontWeight: '900', marginBottom: 4 },
-  courseTitle: { color: '#FFF', fontSize: 14, fontWeight: 'bold' },
-  playBtn: { width: 35, height: 35, borderRadius: 18, backgroundColor: PALETTE.primary, justifyContent: 'center', alignItems: 'center' },
-  libraryThumb: { justifyContent: 'center', alignItems: 'center' },
+  headerTitle: {
+    color: "#FFF",
+    fontSize: 20,
+    fontWeight: "900",
+    textAlign: "center",
+    flexShrink: 1,
+  },
+  playerBox: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    backgroundColor: "#000",
+    borderRadius: 14,
+    overflow: "hidden",
+    marginBottom: 22,
+  },
+  videoPlayer: { width: "100%", height: "100%" },
+  poster: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: PALETTE.darkBg,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 12,
+    zIndex: 5,
+    elevation: 5,
+  },
+  coverImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+  },
+  thumbPlay: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: PALETTE.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingLeft: 2,
+  },
+  bigPlay: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: PALETTE.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingLeft: 4,
+    marginBottom: 10,
+  },
+  posterTitle: {
+    color: "#FFF",
+    fontSize: 16,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  closeBtn: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    zIndex: 99,
+    elevation: 10,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    borderRadius: 20,
+  },
+  sectionTitle: {
+    color: theme.text,
+    fontSize: 11,
+    fontWeight: "900",
+    marginBottom: 12,
+    letterSpacing: 1,
+  },
+  courseCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    overflow: "hidden",
+    borderRadius: 16,
+    backgroundColor: theme.card,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+  courseCardActive: { borderColor: PALETTE.gold },
+  libraryCard: { marginTop: 15 },
   libraryDescription: { color: PALETTE.softGray, fontSize: 12, marginTop: 4 },
+  cardThumb: {
+    width: "36%",
+    aspectRatio: 16 / 9,
+    backgroundColor: PALETTE.darkBg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  courseInfo: { flex: 1, padding: 12 },
+  catText: {
+    color: PALETTE.primary,
+    fontSize: 9,
+    fontWeight: "900",
+    marginBottom: 4,
+  },
+  courseTitle: { color: theme.text, fontSize: 15, fontWeight: "bold" },
+  playBtn: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    minHeight: 34,
+    backgroundColor: PALETTE.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    marginTop: 10,
+  },
+  playBtnText: {
+    color: "#FFF",
+    fontSize: 12,
+    fontWeight: "800",
+    marginLeft: 6,
+  },
 });

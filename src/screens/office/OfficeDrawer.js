@@ -1,49 +1,47 @@
-// Local: src/screens/office/OfficeDrawer.js
-// Status: CICLO DE REQUISIÇÃO E MENU DUPLO CORRIGIDOS
-
 import { Ionicons } from "@expo/vector-icons";
 import {
-  createDrawerNavigator,
-  DrawerContentScrollView,
-  DrawerItemList,
+    createDrawerNavigator,
+    DrawerContentScrollView,
+    DrawerItemList,
 } from "@react-navigation/drawer";
 import { useIsFocused } from "@react-navigation/native";
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  InteractionManager,
+    ActivityIndicator,
+    Image,
+    InteractionManager,
+    Platform,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
+import { useTheme } from "../../i18n/context/ThemeContext";
 
-import { CountryContext } from "../../i18n/context/CountryContext";
-import { officeTexts } from "../../i18n/hooks/texts";
+import { useTexts } from "../../i18n/hooks/useTexts";
 import { supabase } from "../../services/supabase";
 
 // 💎 IMPORTAÇÃO DAS TELAS
+import AboutScreen from "./AboutScreen";
 import DashboardScreen from "./DashboardScreen";
+import DiamondStoreApps from "./DiamondStoreAppsScreen";
 import EarningsScreen from "./EarningsScreen";
 import GPSScreen from "./GPSScreen";
 import MarketingPlanScreen from "./MarketingPlanScreen";
 import NetworkScreen from "./NetworkScreen";
 import NewsScreen from "./NewsScreen";
 import PackagesScreen from "./PackagesScreen";
+import PrivacyScreen from "./PrivacyScreen";
 import ProfileScreen from "./ProfileScreen"; // 👈 Certifique-se que esta tela NÃO importa o OfficeDrawer
 import ProgressScreen from "./ProgressScreen";
 import ProWayScreen from "./ProWayScreen";
-import WithdrawScreen from "./WithdrawScreen";
-import DiamondStoreApps from "./DiamondStoreAppsScreen"; 
 import SettingsScreen from "./SettingsScreen";
 import TermsScreen from "./TermsScreen";
-import PrivacyScreen from "./PrivacyScreen";
-import AboutScreen from "./AboutScreen";
+import WithdrawScreen from "./WithdrawScreen";
 
 const PALETTE = {
   primary: "#2c94bc",
-  gold: "#FFD700", 
+  gold: "#FFD700",
   darkBlue: "#0c3c74",
   lightGray: "#a4bccc",
 };
@@ -51,13 +49,21 @@ const PALETTE = {
 const Drawer = createDrawerNavigator();
 
 function CustomDrawerContent(props) {
+const {} = useTheme();
+  const texts = useTexts("office");
   const isFocused = useIsFocused();
-  const [profile, setProfile] = useState({ name: "...", id_dr: "...", avatar_url: null });
+  const [profile, setProfile] = useState({
+    name: "",
+    id_dr: "...",
+    avatar_url: null,
+  });
   const [loading, setLoading] = useState(true);
 
   async function fetchProfileData() {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (user) {
         const { data } = await supabase
           .from("profiles")
@@ -67,7 +73,7 @@ function CustomDrawerContent(props) {
 
         if (data) {
           setProfile({
-            name: data.full_name || "EXECUTIVO",
+            name: data.full_name || texts.executiveFallback,
             id_dr: data.id_dr || "---",
             avatar_url: data.avatar_url,
           });
@@ -81,12 +87,17 @@ function CustomDrawerContent(props) {
   }
 
   useEffect(() => {
-    const task = isFocused ? InteractionManager.runAfterInteractions(fetchProfileData) : null;
+    const task = isFocused
+      ? InteractionManager.runAfterInteractions(fetchProfileData)
+      : null;
     return () => task?.cancel();
   }, [isFocused]);
 
   return (
-    <DrawerContentScrollView {...props} style={{ backgroundColor: PALETTE.darkBlue }}>
+    <DrawerContentScrollView
+      {...props}
+      style={{ backgroundColor: PALETTE.darkBlue }}
+    >
       <TouchableOpacity
         onPress={() => props.navigation.navigate("MyProfile")} // 👈 Nome único para evitar conflito
         style={styles.drawerHeader}
@@ -95,16 +106,27 @@ function CustomDrawerContent(props) {
           {loading ? (
             <ActivityIndicator color={PALETTE.gold} size="small" />
           ) : profile.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={styles.avatarImg} />
+            <Image
+              source={{ uri: profile.avatar_url }}
+              style={styles.avatarImg}
+            />
           ) : (
             <Ionicons name="person" size={30} color={PALETTE.gold} />
           )}
         </View>
-        <Text style={styles.userName}>{profile.name.toUpperCase()}</Text>
-        <Text style={[styles.userRole, { color: PALETTE.gold }]}>{profile.id_dr}</Text>
+        <Text style={styles.userName}>
+          {loading
+            ? texts.loading
+            : (profile.name || texts.executiveFallback).toUpperCase()}
+        </Text>
+        <Text style={[styles.userRole, { color: PALETTE.gold }]}>
+          {profile.id_dr}
+        </Text>
       </TouchableOpacity>
 
-      <DrawerItemList {...props} />
+      <DrawerItemList {...props} />   
+
+      {/* BOTÃO SAIR */}
       <TouchableOpacity
         style={{
           marginTop: 20,
@@ -119,7 +141,7 @@ function CustomDrawerContent(props) {
         onPress={async () => {
           const ok =
             typeof window !== "undefined"
-              ? window.confirm("Deseja realmente sair?")
+              ? window.confirm(texts.confirmLogout)
               : true;
 
           if (!ok) return;
@@ -127,8 +149,10 @@ function CustomDrawerContent(props) {
           await supabase.auth.signOut();
         }}
       >
-        <Text style={{ color: "#FFD700", fontWeight: "bold", letterSpacing: 1 }}>
-          SAIR
+        <Text
+          style={{ color: "#FFD700", fontWeight: "bold", letterSpacing: 1 }}
+        >
+          {texts.logout}
         </Text>
       </TouchableOpacity>
     </DrawerContentScrollView>
@@ -136,12 +160,18 @@ function CustomDrawerContent(props) {
 }
 
 export default function OfficeDrawer() {
-  const { country } = useContext(CountryContext);
-  const texts = useMemo(
-    () => officeTexts[country?.toUpperCase()] || officeTexts["BR"],
-    [country]
-  );
+  const { isDark, toggleTheme } = useTheme();
+  const texts = useTexts("office");
   const [canUseModules, setCanUseModules] = useState(false);
+  const [syncKey, setSyncKey] = useState(0);
+
+  const handleSync = () => {
+    if (Platform.OS === "web") {
+      window.location.reload();
+      return;
+    }
+    setSyncKey((key) => key + 1);
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -172,14 +202,13 @@ export default function OfficeDrawer() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [syncKey]);
 
-  const hideIfPending = canUseModules
-    ? undefined
-    : { display: "none" };
+  const hideIfPending = canUseModules ? undefined : { display: "none" };
 
   return (
     <Drawer.Navigator
+      key={syncKey}
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={({ navigation, route }) => ({
         headerStyle: { backgroundColor: PALETTE.darkBlue },
@@ -194,7 +223,7 @@ export default function OfficeDrawer() {
             }
             style={styles.headerBackButton}
             accessibilityLabel={
-              route.name === "Dashboard" ? "Abrir menu" : "Voltar"
+              route.name === "Dashboard" ? texts.openMenu : texts.back
             }
           >
             <Ionicons
@@ -203,6 +232,39 @@ export default function OfficeDrawer() {
               color={tintColor || "#FFF"}
             />
           </TouchableOpacity>
+        ),
+        headerRight: () => (
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            {["MyProfile", "Progress"].includes(route.name) && (
+              <Image
+                source={require("../../assets/images/logodiamond.png")}
+                style={{ width: 28, height: 28 }}
+                resizeMode="contain"
+              />
+            )}
+            <TouchableOpacity
+              onPress={handleSync}
+              accessibilityRole="button"
+              accessibilityLabel="Sincronizar"
+              style={{ paddingHorizontal: 8, paddingVertical: 8 }}
+            >
+              <Ionicons name="sync-outline" size={22} color={PALETTE.gold} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={toggleTheme}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isDark ? texts.enableLightMode : texts.enableDarkMode
+              }
+              style={{ paddingHorizontal: 12, paddingVertical: 8 }}
+            >
+              <Ionicons
+                name={isDark ? "sunny-outline" : "moon-outline"}
+                size={22}
+                color={PALETTE.gold}
+              />
+            </TouchableOpacity>
+          </View>
         ),
         drawerActiveTintColor: "#FFF",
         drawerActiveBackgroundColor: PALETTE.primary,
@@ -227,7 +289,7 @@ export default function OfficeDrawer() {
         component={ProfileScreen}
         options={{
           drawerItemStyle: { display: "none" },
-          title: texts.viewProfile || "MEU PERFIL",
+          title: texts.viewProfile,
         }}
       />
 
@@ -258,7 +320,8 @@ export default function OfficeDrawer() {
         name="DiamondStore"
         component={DiamondStoreApps}
         options={{
-          title: "DIAMOND STORE",
+          title: "StoreRunner",
+          drawerLabel: "STORERUNNER",
           drawerItemStyle: hideIfPending,
           drawerIcon: () => (
             <Ionicons name="cart-outline" size={20} color={PALETTE.gold} />
@@ -294,7 +357,7 @@ export default function OfficeDrawer() {
         name="MarketingPlan"
         component={MarketingPlanScreen}
         options={{
-          title: "PLANO DE MARKETING",
+          title: texts.marketingMenu,
           drawerItemStyle: hideIfPending,
           drawerIcon: () => (
             <Ionicons
@@ -338,7 +401,8 @@ export default function OfficeDrawer() {
         name="ProWay"
         component={ProWayScreen}
         options={{
-          title: texts.proway,
+          title: "WayPro",
+          drawerLabel: "WAYPRO",
           drawerItemStyle: hideIfPending,
           drawerIcon: () => (
             <Ionicons name="school-outline" size={20} color={PALETTE.gold} />
@@ -353,11 +417,7 @@ export default function OfficeDrawer() {
           title: texts.news,
           drawerItemStyle: hideIfPending,
           drawerIcon: () => (
-            <Ionicons
-              name="newspaper-outline"
-              size={20}
-              color={PALETTE.gold}
-            />
+            <Ionicons name="newspaper-outline" size={20} color={PALETTE.gold} />
           ),
         }}
       />
@@ -366,13 +426,9 @@ export default function OfficeDrawer() {
         name="Settings"
         component={SettingsScreen}
         options={{
-          title: "CONFIGURAÇÕES",
+          title: texts.settings,
           drawerIcon: () => (
-            <Ionicons
-              name="settings-outline"
-              size={20}
-              color={PALETTE.gold}
-            />
+            <Ionicons name="settings-outline" size={20} color={PALETTE.gold} />
           ),
         }}
       />
@@ -381,7 +437,7 @@ export default function OfficeDrawer() {
         name="Terms"
         component={TermsScreen}
         options={{
-          title: "TERMOS DE USO",
+          title: texts.terms,
           drawerIcon: () => (
             <Ionicons
               name="document-text-outline"
@@ -396,7 +452,7 @@ export default function OfficeDrawer() {
         name="Privacy"
         component={PrivacyScreen}
         options={{
-          title: "PRIVACIDADE",
+          title: texts.privacy,
           drawerIcon: () => (
             <Ionicons
               name="shield-checkmark-outline"
@@ -411,7 +467,7 @@ export default function OfficeDrawer() {
         name="About"
         component={AboutScreen}
         options={{
-          title: "SOBRE / EMPRESA",
+          title: texts.about,
           drawerIcon: () => (
             <Ionicons
               name="information-circle-outline"
@@ -426,19 +482,44 @@ export default function OfficeDrawer() {
 }
 
 const styles = StyleSheet.create({
-  drawerHeader: { 
-    padding: 25, 
-    borderBottomWidth: 1, 
-    borderBottomColor: "rgba(255,255,255,0.1)", 
+  drawerHeader: {
+    padding: 25,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.1)",
     marginBottom: 10,
-    alignItems: 'center', 
-    justifyContent: 'center'
+    alignItems: "center",
+    justifyContent: "center",
   },
-  avatarCircle: { width: 80, height: 80, borderRadius: 40, borderWidth: 2, justifyContent: "center", alignItems: "center", marginBottom: 12, overflow: 'hidden' },
-  avatarImg: { width: '100%', height: '100%' },
-  userName: { color: "#FFF", fontWeight: "bold", fontSize: 14, textAlign: 'center' },
-  userRole: { fontSize: 11, fontWeight: "bold", marginTop: 2, textAlign: 'center' },
-  drawerDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.12)", marginVertical: 10, marginHorizontal: 16 },
+  avatarCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
+    overflow: "hidden",
+  },
+  avatarImg: { width: "100%", height: "100%" },
+  userName: {
+    color: "#FFF",
+    fontWeight: "bold",
+    fontSize: 14,
+    textAlign: "center",
+  },
+  userRole: {
+    fontSize: 11,
+    fontWeight: "bold",
+    marginTop: 2,
+    textAlign: "center",
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    marginVertical: 10,
+    marginHorizontal: 16,
+  },
   drawerLabel: { fontSize: 11, fontWeight: "bold" },
   headerBackButton: { paddingHorizontal: 16, paddingVertical: 10 },
+ 
 });

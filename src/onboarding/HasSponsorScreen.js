@@ -3,25 +3,27 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import React, { useContext, useState } from "react";
+import { useContext, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Image,
+    Platform,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 import Button from "../components/Button";
 import { CountryContext } from "../i18n/context/CountryContext";
 import { useTheme } from "../i18n/context/ThemeContext";
 import { hasSponsorTexts } from "../i18n/hooks/texts";
-import { supabase } from "../services/supabase"; 
+import { supabase } from "../services/supabase";
 
 const PALETTE = {
   primary: "#2c94bc",
@@ -32,7 +34,7 @@ const PALETTE = {
 export default function HasSponsorScreen() {
   const navigation = useNavigation();
   const { country } = useContext(CountryContext);
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { theme, isDark } = useTheme();
   const texts = hasSponsorTexts?.[country] || hasSponsorTexts?.BR || {};
 
   const [sponsorId, setSponsorId] = useState("");
@@ -41,32 +43,36 @@ export default function HasSponsorScreen() {
   // ✅ FUNÇÃO DE CONTINUAR CORRIGIDA (O AWAIT SÓ PODE FICAR AQUI DENTRO)
   async function handleContinue() {
     if (!sponsorId.trim()) return;
-    
+
     setLoading(true);
     try {
       // Força Maiúsculas e remove espaços (Ex: dr-1000 vira DR-1000)
-      const idFormatado = sponsorId.trim().toUpperCase(); 
+      const idFormatado = sponsorId.trim().toUpperCase();
 
       const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name')
-        .eq('id_dr', idFormatado)
+        .from("profiles")
+        .select("id, full_name")
+        .eq("id_dr", idFormatado)
         .single();
 
       if (error || !data) {
-        throw new Error("Patrocinador não encontrado. Verifique o ID digitado.");
+        throw new Error(texts.sponsorNotFound);
       }
 
       // SE ACHOU, NAVEGA PARA O REGISTRO
       navigation.navigate("RunnerRegister", {
         country,
-        sponsorUuid: data.id, 
+        sponsorUuid: data.id,
         sponsorName: data.full_name,
-        sponsorIdDr: idFormatado
+        sponsorIdDr: idFormatado,
       });
-
     } catch (error) {
-      Alert.alert("ERRO DE VALIDAÇÃO", error.message);
+      Alert.alert(
+        texts.validationErrorTitle,
+        error.message === texts.sponsorNotFound
+          ? texts.sponsorNotFound
+          : texts.verificationFailed,
+      );
     } finally {
       setLoading(false);
     }
@@ -79,32 +85,44 @@ export default function HasSponsorScreen() {
     >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.navButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={24} color={PALETTE.primary} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.navButton} onPress={toggleTheme}>
-          <Ionicons 
-            name={isDark ? "sunny" : "moon"} 
-            size={22} 
-            color={isDark ? "#FFD700" : PALETTE.primary} 
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.navButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="chevron-back" size={24} color={PALETTE.primary} />
+          </TouchableOpacity>
+          <Image
+            source={require("../assets/images/logodiamond.png")}
+            style={{ width: 38, height: 38 }}
+            resizeMode="contain"
           />
-        </TouchableOpacity>
-      </View>
+        </View>
 
-      <View style={styles.content}>
-        <Text style={[styles.title, { color: theme.text }]}>VALIDAÇÃO DE REDE</Text>
+        <View style={styles.content}>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {texts.networkValidationTitle}
+        </Text>
         <Text style={[styles.subtitle, { color: PALETTE.softGray }]}>
-          Insira o ID de quem te convidou para o time Diamond.
+          {texts.networkValidationSubtitle}
         </Text>
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <Text style={[styles.label, { color: PALETTE.primary }]}>ID DO PATROCINADOR</Text>
+            <Text style={[styles.label, { color: PALETTE.primary }]}>
+              {texts.labelId}
+            </Text>
             <TextInput
-              style={[styles.input, { borderBottomColor: PALETTE.primary, color: theme.text }]}
-              placeholder="Ex: DR-1000"
+              style={[
+                styles.input,
+                { borderBottomColor: PALETTE.primary, color: theme.text },
+              ]}
+              placeholder={texts.sponsorPlaceholder}
               placeholderTextColor="#4b4b4b"
               value={sponsorId}
               onChangeText={setSponsorId}
@@ -115,7 +133,7 @@ export default function HasSponsorScreen() {
         </View>
 
         <Button
-          title={loading ? "VERIFICANDO..." : "CONTINUAR"}
+          title={loading ? texts.checkingSponsor : texts.continue}
           onPress={handleContinue}
           disabled={loading || !sponsorId}
           style={{
@@ -125,33 +143,57 @@ export default function HasSponsorScreen() {
           }}
         />
 
-        {loading && <ActivityIndicator style={{marginTop: 20}} color={PALETTE.primary} />}
-      </View>
+        {loading && (
+          <ActivityIndicator
+            style={{ marginTop: 20 }}
+            color={PALETTE.primary}
+          />
+        )}
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { 
-    flexDirection: "row", 
-    alignItems: "center", 
-    justifyContent: "space-between", 
-    paddingHorizontal: 25, 
-    paddingTop: 60 
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 25,
+    paddingTop: 60,
   },
-  navButton: { 
-    width: 44, 
-    height: 44, 
-    borderRadius: 12, 
-    justifyContent: "center", 
-    alignItems: "center" 
+  navButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  content: { flex: 1, paddingHorizontal: 35, justifyContent: "center" },
-  title: { fontSize: 14, fontWeight: "900", letterSpacing: 4, textAlign: "center" },
-  subtitle: { fontSize: 12, textAlign: "center", marginTop: 12, marginBottom: 50 },
+  content: { flexGrow: 1, paddingHorizontal: 35, justifyContent: "center" },
+  title: {
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 4,
+    textAlign: "center",
+  },
+  subtitle: {
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 12,
+    marginBottom: 50,
+  },
   form: { marginBottom: 30 },
   inputGroup: { marginBottom: 30 },
   label: { fontSize: 10, fontWeight: "bold", marginBottom: 5 },
-  input: { borderBottomWidth: 1.5, paddingVertical: 12, fontSize: 22, textAlign: 'center', fontWeight: 'bold' },
+  input: {
+    borderBottomWidth: 1.5,
+    paddingVertical: 12,
+    fontSize: 22,
+    textAlign: "center",
+    fontWeight: "bold",
+  },
 });

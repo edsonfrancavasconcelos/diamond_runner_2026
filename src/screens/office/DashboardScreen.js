@@ -1,29 +1,28 @@
-import {
-  useNavigation,
-} from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 
 import DiamondLogoDark from "../../assets/images/logodiamond.png";
 
-
-import React, { useEffect, useState, useCallback, useRef } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  View,
-  Image,
-  StatusBar,
-  RefreshControl,
-  Animated,
-  TouchableOpacity,
-} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+    ActivityIndicator,
+    Animated,
+    Image,
+    RefreshControl,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import { useTheme } from "../../i18n/context/ThemeContext";
+import { CountryContext } from "../../i18n/context/CountryContext";
+import { dashboardTexts } from "../../i18n/hooks/texts";
 import { supabase } from "../../services/supabase";
 
 const PALETTE = {
   primary: "#2c94bc",
- dark: "#14508f",
+  dark: "#14508f",
   gold: "#FFD700",
   white: "#FFFFFF",
   gray: "#a4bccc",
@@ -37,29 +36,32 @@ const SCROLL_DISTANCE = HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT;
 
 export default function DashboardScreen() {
   const navigation = useNavigation();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark } = useTheme();
+  const { country } = useContext(CountryContext) || {};
+  const texts =
+    dashboardTexts[country] || dashboardTexts.BR;
   const [scrollY] = useState(() => new Animated.Value(0));
   const retryTimeout = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-const [userData, setUserData] = useState({
-  fullName: "CARREGANDO...",
-  idDr: null,
-  balance: 0,
-  networkCount: 0,
-  status: "PENDING",
-  isPending: true,
-  isAdmin: false,
-  rankName: "CONSULTOR",
-  avatarUrl: null,
-  points: 0,
-  email: "",
-  documentId: "",
-});
+  const [userData, setUserData] = useState({
+    fullName: "",
+    idDr: null,
+    balance: 0,
+    networkCount: 0,
+    status: "PENDING",
+    isPending: true,
+    isAdmin: false,
+    rankName: "",
+    avatarUrl: null,
+    points: 0,
+    email: "",
+    documentId: "",
+  });
 
   const fetchDashboardData = useCallback(async function loadDashboardData(
-    retryCount = 0
+    retryCount = 0,
   ) {
     try {
       const {
@@ -70,7 +72,8 @@ const [userData, setUserData] = useState({
 
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select(`
+        .select(
+          `
     full_name,
     id_dr,
     status,
@@ -82,70 +85,73 @@ const [userData, setUserData] = useState({
     document_id,
     voucher_balance,
     level
-  `)
-  .eq("id", user.id)
-  .single();
+  `,
+        )
+        .eq("id", user.id)
+        .single();
 
-if (error) {
-  console.log(error);
-  return;
-}
-
-      let networkCount = 0;
-      if (profile) {
-        const { count } = await supabase
-          .from("profiles")
-          .select("*", { count: "exact", head: true })
-          .eq("sponsor_id", user.id);
-        networkCount = count || 0;
+      if (error) {
+        console.log(error);
+        return;
       }
 
-const statusRaw = String(profile?.status || "")
-  .trim()
-  .toUpperCase();
+      let networkCount = 0;
 
-const isAdmin =
-  profile?.role === "admin" ||
-  profile?.id_dr === "DR8602" ||
-  profile?.id_dr === "DR8603";
+      if (profile) {
+        const { data: network, error: networkError } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("sponsor_id", user.id);
 
-const isPending = !isAdmin && (
-  !profile?.id_dr ||
-  profile?.is_active !== true ||
-  statusRaw !== "ATIVO"
-);
+        if (networkError) {
+          console.log("Erro ao carregar rede:", networkError.message);
+        } else {
+          networkCount = network?.length || 0;
+        }
+      }
 
-  setUserData({
-  fullName: (
-    profile?.full_name ||
-    user?.user_metadata?.full_name ||
-    "NOVO MEMBRO"
-  ).toUpperCase(),
+      const statusRaw = String(profile?.status || "")
+        .trim()
+        .toUpperCase();
 
-  idDr: profile?.id_dr || null,
+      const isAdmin =
+        profile?.role === "admin" ||
+        profile?.id_dr === "DR8602" ||
+        profile?.id_dr === "DR8603";
 
-balance: Number(profile?.voucher_balance || 0),
+      const isPending =
+        !isAdmin &&
+        (!profile?.id_dr ||
+          profile?.is_active !== true ||
+          statusRaw !== "ATIVO");
 
-  networkCount,
+      setUserData({
+        fullName: (
+          profile?.full_name || user?.user_metadata?.full_name || ""
+        ).toUpperCase(),
 
-  status: isPending ? "PENDING" : "ATIVO",
+        idDr: profile?.id_dr || null,
 
-  isPending,
+        balance: Number(profile?.voucher_balance || 0),
 
-  isAdmin,
+        networkCount,
 
-  rankName: (
-    profile?.plan_name || "DISTRIBUIDOR"
-  ).toUpperCase(),
+        status: isPending ? "PENDING" : "ATIVO",
 
-  avatarUrl: profile?.avatar_url || null,
+        isPending,
 
-  points: profile?.points_total || 0,
+        isAdmin,
 
-  email: profile?.email || user?.email || "",
+        rankName: (profile?.plan_name || "").toUpperCase(),
 
-  documentId: profile?.document_id || "",
-});;
+        avatarUrl: profile?.avatar_url || null,
+
+        points: profile?.points_total || 0,
+
+        email: profile?.email || user?.email || "",
+
+        documentId: profile?.document_id || "",
+      });
     } catch (e) {
       console.log("Erro ao carregar Dashboard:", e.message);
     } finally {
@@ -208,14 +214,6 @@ balance: Number(profile?.voucher_balance || 0),
           },
         ]}
       >
-        <TouchableOpacity style={styles.themeToggle} onPress={toggleTheme}>
-          <Ionicons
-            name={isDark ? "sunny" : "moon"}
-            size={24}
-            color={PALETTE.gold}
-          />
-        </TouchableOpacity>
-
         <Animated.View
           style={[
             styles.avatarWrapper,
@@ -223,23 +221,25 @@ balance: Number(profile?.voucher_balance || 0),
           ]}
         >
           {userData.avatarUrl ? (
-<Image
-  source={{
-    uri: `${userData.avatarUrl}?t=${Date.now()}`
-  }}
-  style={styles.avatarImg}
-/>
+            <Image
+              source={{
+                uri: `${userData.avatarUrl}?t=${Date.now()}`,
+              }}
+              style={styles.avatarImg}
+            />
           ) : (
             <View style={styles.avatarPlaceholder}>
               <Text style={styles.avatarLetter}>
-                {userData.fullName.charAt(0)}
+                {(userData.fullName || texts.defaultMember).charAt(0)}
               </Text>
             </View>
           )}
         </Animated.View>
-        <Text style={styles.rankTitle}>{userData.rankName}</Text>
+        <Text style={styles.rankTitle}>
+          {userData.rankName || texts.defaultRank}
+        </Text>
         <Text style={[styles.userName, { color: isDark ? "#FFF" : "#333" }]}>
-          {userData.fullName}
+          {userData.fullName || texts.defaultMember}
         </Text>
       </Animated.View>
 
@@ -250,7 +250,7 @@ balance: Number(profile?.voucher_balance || 0),
         }}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
+          { useNativeDriver: false },
         )}
         refreshControl={
           <RefreshControl
@@ -271,7 +271,7 @@ balance: Number(profile?.voucher_balance || 0),
         >
           <View style={styles.cardHeader}>
             <View>
-              <Text style={styles.balanceLabel}>SALDO DISPONÍVEL</Text>
+              <Text style={styles.balanceLabel}>{texts.balanceLabel}</Text>
               <Text
                 style={[styles.currency, { color: isDark ? "#FFF" : "#333" }]}
               >
@@ -281,17 +281,16 @@ balance: Number(profile?.voucher_balance || 0),
                 </Text>
               </Text>
             </View>
-<Image
-source={DiamondLogoDark}
-  style={styles.logoMini}
-  resizeMode="contain"
-/>
+            <Image
+              source={DiamondLogoDark}
+              style={styles.logoMini}
+              resizeMode="contain"
+            />
           </View>
 
           <View style={styles.cardFooter}>
             <Text style={styles.idText}>
-              ID:{" "}
-              {userData.idDr ? userData.idDr : "AGUARDANDO ATIVAÇÃO"}
+              ID: {userData.idDr ? userData.idDr : texts.awaitingActivation}
             </Text>
             <View
               style={[
@@ -304,18 +303,18 @@ source={DiamondLogoDark}
               ]}
             >
               <Text style={styles.badgeText}>
-                {userData.isPending ? "PENDENTE" : "ATIVO"}
+                {userData.isPending ? texts.pendingStatus : texts.activeStatus}
               </Text>
             </View>
           </View>
 
-        {userData.isPending && !userData.isAdmin && (
+          {userData.isPending && !userData.isAdmin && (
             <TouchableOpacity
               onPress={() => navigation.navigate("Packages")}
               style={styles.activateBtn}
             >
               <Text style={styles.activateBtnText}>
-                ATIVE SUA CONTA / OBTER ID DR
+                {texts.activateAccount}
               </Text>
             </TouchableOpacity>
           )}
@@ -337,7 +336,7 @@ source={DiamondLogoDark}
             >
               {userData.networkCount}
             </Text>
-            <Text style={styles.gridLabel}>DIRETOS</Text>
+            <Text style={styles.gridLabel}>{texts.directReferrals}</Text>
           </TouchableOpacity>
           <View
             style={[
@@ -353,7 +352,7 @@ source={DiamondLogoDark}
             >
               {userData.points}
             </Text>
-            <Text style={styles.gridLabel}>PONTOS</Text>
+            <Text style={styles.gridLabel}>{texts.points}</Text>
           </View>
         </View>
       </Animated.ScrollView>
@@ -374,13 +373,6 @@ const styles = StyleSheet.create({
     zIndex: 1000,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(0,0,0,0.1)",
-  },
-  themeToggle: {
-    position: "absolute",
-    top: 50,
-    right: 20,
-    padding: 10,
-    zIndex: 1100,
   },
   avatarWrapper: {
     backgroundColor: "#FFF",
@@ -404,8 +396,15 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "bold",
     marginTop: 10,
+    textAlign: "center",
   },
-  userName: { fontSize: 16, fontWeight: "bold" },
+  userName: {
+    fontSize: 16,
+    fontWeight: "bold",
+    textAlign: "center",
+    alignSelf: "stretch",
+    paddingHorizontal: 20,
+  },
   balanceCard: {
     marginHorizontal: 20,
     borderRadius: 15,
