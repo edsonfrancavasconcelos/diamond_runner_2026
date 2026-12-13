@@ -9,7 +9,9 @@ import {
   TouchableOpacity, 
   View, 
   Dimensions,
-  Image 
+  Image,
+  Linking,
+  Alert
 } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 
@@ -48,6 +50,20 @@ export default function ProWayScreen() {
 
   const handleSelectCourse = (course) => {
     setCurrentVideoSource(course.url);
+  };
+
+  const openCoursesLibrary = async () => {
+    const url = 'https://drive.google.com/drive/folders/17d3ALVE1TFOu8UYaPQfJ38V-UQCqy2hW?usp=sharing';
+
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      console.error('Erro ao abrir biblioteca:', error);
+      Alert.alert(
+        t.libraryErrorTitle || 'Não foi possível abrir a biblioteca',
+        t.libraryErrorMessage || 'Tente novamente mais tarde.'
+      );
+    }
   };
 
   const courses = [
@@ -120,6 +136,21 @@ export default function ProWayScreen() {
             </View>
           </TouchableOpacity>
         ))}
+        <TouchableOpacity style={styles.courseCard} onPress={openCoursesLibrary}>
+          <View style={[styles.cardThumb, styles.libraryThumb]}>
+            <Ionicons name="library" size={32} color={PALETTE.primary} />
+          </View>
+          <View style={styles.courseInfo}>
+            <Text style={styles.catText}>{t.libraryCategory || 'CURSOS'}</Text>
+            <Text style={styles.courseTitle}>{t.libraryTitle || 'Biblioteca de Aulas'}</Text>
+            <Text style={styles.libraryDescription}>
+              {t.libraryDescription || 'Acesse todas as aulas, treinamentos e materiais da ProWay Academy'}
+            </Text>
+          </View>
+          <View style={styles.playBtn}>
+            <Ionicons name="arrow-forward" size={16} color="#FFF" />
+          </View>
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
@@ -145,4 +176,6 @@ const styles = StyleSheet.create({
   catText: { color: PALETTE.primary, fontSize: 9, fontWeight: '900', marginBottom: 4 },
   courseTitle: { color: '#FFF', fontSize: 14, fontWeight: 'bold' },
   playBtn: { width: 35, height: 35, borderRadius: 18, backgroundColor: PALETTE.primary, justifyContent: 'center', alignItems: 'center' },
+  libraryThumb: { justifyContent: 'center', alignItems: 'center' },
+  libraryDescription: { color: PALETTE.softGray, fontSize: 12, marginTop: 4 },
 });
