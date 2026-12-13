@@ -4,6 +4,7 @@ import { VideoView, useVideoPlayer } from "expo-video";
 import { useEffect, useState } from "react";
 import {
     Alert,
+    Animated,
     Image,
     Linking,
     ScrollView,
@@ -28,6 +29,7 @@ const PALETTE = {
 
 const VIDEO_TITLE = "Diamond Runner";
 const COVER = require("../../assets/images/capa_video_1.jpg");
+const WAYPRO_COVER = require("../../assets/images/waypro_cover.png");
 
 export default function ProWayScreen() {
   const { theme, isDark } = useTheme();
@@ -35,6 +37,7 @@ export default function ProWayScreen() {
   const styles = createStyles(theme);
 
   const [playing, setPlaying] = useState(false);
+  const [heroScale] = useState(() => new Animated.Value(1));
 
   const player = useVideoPlayer(videoPrincipal, (p) => {
     p.loop = false;
@@ -64,6 +67,18 @@ export default function ProWayScreen() {
     }
   };
 
+  const handleStartJourney = () => {
+    openCoursesLibrary();
+  };
+
+  const animateHero = (toValue) => {
+    Animated.timing(heroScale, {
+      toValue,
+      duration: 120,
+      useNativeDriver: true,
+    }).start();
+  };
+
   const handleClose = () => {
     player.pause();
     player.currentTime = 0;
@@ -76,6 +91,19 @@ export default function ProWayScreen() {
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.column}>
+          <Animated.View style={[styles.heroBanner, { transform: [{ scale: heroScale }] }]}>
+            <Image source={WAYPRO_COVER} style={styles.heroImage} resizeMode="cover" />
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={handleStartJourney}
+              onPressIn={() => animateHero(0.95)}
+              onPressOut={() => animateHero(1)}
+              activeOpacity={1}
+              hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={texts.libraryTitle || "Biblioteca de Aulas"}
+            />
+          </Animated.View>
           <View style={styles.hero}>
             <Image
               source={require("../../assets/images/logodiamond.png")}
@@ -174,6 +202,21 @@ export default function ProWayScreen() {
 const createStyles = (theme) => StyleSheet.create({
   content: { padding: 16, alignItems: "center", flexGrow: 1 },
   column: { width: "100%", maxWidth: 900 },
+  heroBanner: {
+    width: "100%",
+    aspectRatio: 1365 / 768,
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 14,
+  },
+  heroImage: { width: "100%", height: "100%" },
+  startButton: {
+    position: "absolute",
+    left: "3.7%",
+    top: "77.3%",
+    width: "50%",
+    height: "18.5%",
+  },
   hero: {
     flexDirection: "row",
     alignItems: "center",
